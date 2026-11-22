@@ -6,6 +6,9 @@ FROM searxng/searxng:2026.5.31-7159b8aed
 
 # Engine availability varies over time and by network. This set was verified
 # from this host on 2026-10-30; adjust the lists and rebuild if results dry up.
+# 360search is a general engine with time_range_support (verified 2026-11-23,
+# see BUG-time_range.md): without any enabled engine supporting time
+# filtering, every filtered search returns an empty result set.
 RUN /usr/local/searxng/.venv/bin/python - <<'PY'
 import yaml
 
@@ -16,7 +19,7 @@ with open(path, encoding="utf-8") as f:
 # mcp-searxng consumes results as JSON.
 settings["search"]["formats"] = ["html", "json"]
 
-enable = {"bing", "seznam", "mwmbl", "wiby"}
+enable = {"bing", "seznam", "mwmbl", "wiby", "360search"}
 disable = {"google", "brave", "duckduckgo", "startpage"}
 
 for engine in settings.get("engines", []):
