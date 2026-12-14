@@ -1,5 +1,7 @@
 # docker-mcp-searxng
 
+**English** · [Русский](README.ru.md)
+
 A Docker Compose setup that runs a private [SearXNG](https://github.com/searxng/searxng)
 metasearch engine and exposes it to AI assistants through the
 [mcp-searxng](https://github.com/ihor-sokoliuk/mcp-searxng) MCP server over HTTP.
