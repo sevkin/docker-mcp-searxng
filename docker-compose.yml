@@ -7,17 +7,43 @@ services:
     image: searxng-json:2026.5.31-7159b8aed
     container_name: searxng_json
     restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    mem_limit: 500m
+    memswap_limit: 900m
+    healthcheck:
+      test: ["CMD", "/usr/local/searxng/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
     # No published ports: the engine is an internal backend that mcp-searxng
     # reaches over the shared bridge network at http://searxng:8080. For a
     # one-off look at the web UI or /config, publish 8080 on loopback instead
     # of exposing it permanently.
+    ports:
+      # SearXNG listens on 8080 inside the container.
+      - "127.0.0.1:28080:8080"
     networks:
       - docker-mcp-searxng
 
   mcp-searxng:
-    image: isokoliuk/mcp-searxng:latest
+    image: isokoliuk/mcp-searxng:1.11.1@sha256:b6727fc950cf1a7501d70f863b563d9fc689d6e33c773296ed845070c5646b48
     container_name: mcp_searxng
     restart: unless-stopped
+    # Run as the image's non-root node user (UID 1000, GID 1000).
+    user: "1000:1000"
+    read_only: true
+    mem_limit: 500m
+    memswap_limit: 900m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:28088/health').then(response => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
     networks:
       - docker-mcp-searxng
     environment:

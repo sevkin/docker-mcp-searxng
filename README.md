@@ -22,7 +22,7 @@ the host.
 | Service        | Image                                          | Container name   | Notes                             |
 | -------------- | ---------------------------------------------- | ---------------- | --------------------------------- |
 | `searxng`      | built from `Dockerfile` (`searxng/searxng:2026.5.31-7159b8aed`) | `searxng_json`   | JSON enabled, port `8080`         |
-| `mcp-searxng`  | `isokoliuk/mcp-searxng:latest`                 | `mcp_searxng`    | HTTP transport on port `28088`    |
+| `mcp-searxng`  | `isokoliuk/mcp-searxng:1.11.1` (pinned by digest in Compose) | `mcp_searxng`    | HTTP transport on port `28088`    |
 
 ## Files
 
