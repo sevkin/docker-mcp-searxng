@@ -201,9 +201,7 @@ The bug is fixed (see §5). Historically, until fixed: **do not pass
 by date manually from the returned snippets/URLs. Avoid `language` filters as
 well until Step 3 says whether they share the fault.
 
-Callers: Reasonix (user-level `~/.reasonix/config.toml`, `[[plugins]] name =
-"search"`) and opencode (`~/.config/opencode/opencode.jsonc`,
-`mcp.servers.search`). Both point at the same instance, so both were affected.
+Both affected MCP clients used the same SearXNG instance.
 
 ## 7. Definition of done
 

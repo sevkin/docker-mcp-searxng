@@ -13,9 +13,8 @@ metasearch engine and exposes it to AI assistants through the
 - **mcp-searxng** (`mcp_searxng` container) — an MCP server that wraps the SearXNG
   instance and exposes web search as a tool over the MCP HTTP transport.
 
-The two containers share an isolated bridge network; only the MCP HTTP port is
-published, on localhost, so the search engine itself is not reachable from outside
-the host.
+The two containers share an isolated bridge network. Both services publish ports
+on loopback only: `127.0.0.1:28088` for MCP and `127.0.0.1:28080` for SearXNG.
 
 ## Components
 
@@ -36,8 +35,6 @@ the host.
   generates `/etc/searxng/settings.yml` with a random `server.secret_key`.
 - `docker-compose.yml` — defines both services on the `docker-mcp-searxng` network,
   with the MCP server bound to `127.0.0.1:28088`.
-- `crush.json` — example Crush configuration that registers the MCP server over HTTP
-  at `http://localhost:28088/mcp`.
 
 ## Usage
 
@@ -47,25 +44,20 @@ Build and start the stack:
 docker compose up -d --build
 ```
 
-Verify the MCP server is reachable:
+Verify the MCP server is healthy:
 
 ```bash
-curl -s http://localhost:28088/mcp
+curl -fsS http://127.0.0.1:28088/health
 ```
 
-Connect an MCP-capable client to `http://localhost:28088/mcp`. For Crush, the
-included `crush.json` already points at this endpoint:
+### Connecting an agent or client
 
-```json
-{
-  "mcp": {
-    "searxng-web-search": {
-      "type": "http",
-      "url": "http://localhost:28088/mcp"
-    }
-  }
-}
-```
+- **MCP:** Add an MCP server in your agent or client, select the Streamable HTTP
+  transport, and enter `http://127.0.0.1:28088/mcp` as the server URL. Once
+  connected, the client can discover the available tools, including web search.
+- **Direct SearXNG:** If your agent or client supports SearXNG as a search provider,
+  set its base URL to `http://127.0.0.1:28080`. For direct API calls, use
+  `GET /search?q=example&format=json`.
 
 ## Updating
 
@@ -83,11 +75,10 @@ image, and the entrypoint only generates `settings.yml` when the file is missing
 Without it, a rebuilt image can keep serving the previously generated settings.
 
 The same applies after editing the engine lists in the `Dockerfile`. After any
-change, re-check which engines are actually enabled (the engine publishes no host
-port, so ask it from inside the container):
+change, re-check which engines are actually enabled:
 
 ```bash
-docker exec searxng_json wget -qO- http://127.0.0.1:8080/config \
+curl -fsS http://127.0.0.1:28080/config \
   | python3 -c 'import json,sys; d=json.load(sys.stdin); print([e["name"] for e in d["engines"] if "general" in e.get("categories",[]) and e.get("enabled")])'
 ```
 
@@ -103,24 +94,5 @@ Environment variables for the `mcp-searxng` service (set in `docker-compose.yml`
 To move the MCP endpoint, change `MCP_HTTP_PORT` and the `ports` mapping together,
 recreate the container, and update the client URL.
 
-SearXNG publishes no host port: it is reachable only from the other container. To
-browse its web UI or run a direct `/config` check, add a temporary loopback mapping
-under the `searxng` service:
-
-```yaml
-    ports:
-      - "127.0.0.1:8080:8080"
-```
-
-Publishing it also lets MCP-capable tools such as
-[Cherry Studio](https://github.com/CherryHQ/cherry-studio) query the instance
-directly as a web search provider, without going through mcp-searxng.
-
-## Note on overlapping Crush tools
-
-[Crush](https://github.com/charmbracelet/crush) provides built-in tools that overlap
-with this MCP server's capabilities: `fetch` and `agentic_fetch` (web search and
-page reading) and `download` (saving files). The private SearXNG MCP is useful when
-you want a self-hosted, controllable search backend rather than relying on its
-external fetch path.
+SearXNG serves its web UI and JSON API on `127.0.0.1:28080` on the host.
 
